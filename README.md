@@ -2,7 +2,7 @@
 
 A small Home Assistant integration. Email a PDF to a mailbox you use only for printing, and it prints on one printer on your local network.
 
-Needs Home Assistant 2026.11 or newer and a printer that supports AirPrint/IPP and accepts PDF or PWG Raster.
+Needs Home Assistant 2026.11 or newer and a printer that supports AirPrint/IPP and accepts PDF or PWG Raster at 300 or 600 dpi (300 is used if the printer takes both).
 
 ## Install
 

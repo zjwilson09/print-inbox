@@ -1,5 +1,7 @@
 """End to end: real Home Assistant, real imap integration, fake mail and printer."""
 
+import struct
+
 import pytest
 
 from custom_components.print_inbox import ipp, job, pdf
@@ -47,6 +49,19 @@ async def test_prints_once_as_raster(hass, entry, mailbox, printer):
     assert len(printer.jobs) == 2
 
 
+@pytest.mark.parametrize(
+    ("offered", "used"),
+    [([], 300), ([600], 600), ([600, 300], 300), ([1200, 600], 600)],
+)
+async def test_uses_a_resolution_the_printer_takes(
+    hass, entry, mailbox, printer, offered, used
+):
+    printer.dpi = offered
+    await mailbox.receive()
+    ((_, document),) = printer.jobs
+    assert struct.unpack_from(">II", document, 4 + 276) == (used, used)
+
+
 async def test_pdf_goes_straight_to_a_pdf_printer(hass, entry, mailbox, printer):
     printer.formats = [ipp.PWG, ipp.PDF]
     data = make_pdf((100, 100), (200, 200))
@@ -83,6 +98,7 @@ async def test_blank_settings_refuse_everything(hass, entry, mailbox, printer, b
         ({"print_status": 0x0507}, {}, "refused the job"),
         ({"job_states": [5, 8]}, {}, "stopped the job (media-empty)"),
         ({"formats": ["image/urf"]}, {}, "neither PDF nor PWG Raster"),
+        ({"dpi": [1200]}, {}, "neither 300 nor 600 dpi"),
         ({"path": "/moved"}, {}, "HTTP 404"),
         ({}, {"files": {"a.png": b"x"}}, "no PDF"),
         ({}, {"files": {"a.pdf": b"x"}}, "not a PDF"),
@@ -148,7 +164,7 @@ async def test_test_page_button(hass, entry, printer):
     assert last_job(hass).attributes["source"] == "test page"
     assert (
         printer.jobs[0][1]
-        == pdf.prepare(pdf.test_page(), None, 1, (210 / 25.4, 297 / 25.4))[0]
+        == pdf.prepare(pdf.test_page(), None, 1, (210 / 25.4, 297 / 25.4), 300)[0]
     )
 
 

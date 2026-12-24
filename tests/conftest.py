@@ -43,6 +43,7 @@ class FakePrinter:
 
     def __init__(self):
         self.formats = [ipp.PWG]
+        self.dpi = []  # what the printer lists; empty means it does not say
         self.path = "/ipp/print"
         self.jobs = []  # (request attributes, document)
         self.print_status = 0
@@ -62,6 +63,11 @@ class FakePrinter:
                 key = "" if i else "document-format-supported"
                 out += ipp._attribute(ipp._MIME, key, name)
             out += ipp._attribute(ipp._KEYWORD, "media-default", "iso_a4_210x297mm")
+            for i, dpi in enumerate(self.dpi):
+                key = "" if i else "pwg-raster-document-resolution-supported"
+                raw = struct.pack(">iib", dpi, dpi, 3)
+                out += struct.pack(f">BH{len(key)}sH", 0x32, len(key), key.encode(), 9)
+                out += raw
         elif operation == ipp._PRINT_JOB:
             status = self.print_status
             if not status:

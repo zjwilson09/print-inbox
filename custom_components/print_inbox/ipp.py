@@ -80,11 +80,14 @@ def parse_response(body: bytes) -> tuple[int, Attributes]:
     return status, attributes
 
 
-def choose_format(printer: Attributes) -> str:
-    """Pick PDF if the printer takes it, else PWG Raster at 300 dpi in gray."""
+def choose_format(printer: Attributes) -> tuple[str, int | None]:
+    """Return (PDF, None) if the printer takes PDF, else (PWG, dpi).
+
+    300 dpi is preferred, but some printers (Brother HL-L2350DW) only take 600.
+    """
     formats = printer.get("document-format-supported", [])
     if PDF in formats:
-        return PDF
+        return PDF, None
     if PWG not in formats:
         raise PrinterError(
             "The printer takes neither PDF nor PWG Raster, only: "
@@ -92,11 +95,17 @@ def choose_format(printer: Attributes) -> str:
         )
     resolutions = printer.get("pwg-raster-document-resolution-supported")
     types = printer.get("pwg-raster-document-type-supported")
-    if resolutions and (300, 300, 3) not in resolutions:
-        raise PrinterError("The printer does not take PWG Raster at 300 dpi")
+    dpi = next((d for d in (300, 600) if (d, d, 3) in (resolutions or [])), None)
+    if resolutions and not dpi:
+        raise PrinterError(
+            "The printer takes PWG Raster at neither 300 nor 600 dpi, only: "
+            f"{resolutions}"
+        )
     if types and "sgray_8" not in types:
-        raise PrinterError("The printer does not take 8-bit gray PWG Raster")
-    return PWG
+        raise PrinterError(
+            f"The printer does not take 8-bit gray PWG Raster, only: {types}"
+        )
+    return PWG, dpi or 300
 
 
 def paper(printer: Attributes) -> tuple[str, tuple[float, float]]:

@@ -46,12 +46,15 @@ def decode(raster):
     return pages
 
 
-def test_raster_matches_the_rendered_page():
+@pytest.mark.parametrize("dpi", [300, 600])
+def test_raster_matches_the_rendered_page(dpi):
     data = pdf.test_page()
-    raster, count = pdf.prepare(data, None, 20, LETTER)
+    raster, count = pdf.prepare(data, None, 20, LETTER, dpi)
+    assert struct.unpack_from(">II", raster, 4 + 276) == (dpi, dpi)
+    assert struct.unpack_from(">II", raster, 4 + 352) == (612, 792)
     ((width, height, pixels),) = decode(raster)
-    assert (count, width, height) == (1, 2550, 3300)
-    expected = pdfium.PdfDocument(data)[0].render(scale=300 / 72 - 1e-9, grayscale=True)
+    assert (count, width, height) == (1, 17 * dpi // 2, 11 * dpi)
+    expected = pdfium.PdfDocument(data)[0].render(scale=dpi / 72 - 1e-9, grayscale=True)
     assert expected.stride == width
     assert pixels == bytes(expected.buffer)
     assert 0 in pixels
@@ -61,13 +64,13 @@ def test_raster_matches_the_rendered_page():
     "size", [(14400, 14400), (792, 612), (595, 842), (100, 100), (1, 14400)]
 )
 def test_every_page_size_becomes_one_sheet(size):
-    raster, _ = pdf.prepare(make_pdf(size), None, 20, LETTER)
+    raster, _ = pdf.prepare(make_pdf(size), None, 20, LETTER, 300)
     assert [page[:2] for page in decode(raster)] == [(2550, 3300)]
 
 
 def test_packing_worst_cases():
     row = bytes(range(256)) * 2 + b"\x05" * 300 + b"\x01\x01\x02" + b"\x09" * 129
-    header = pdf._page_header(len(row), 1, 1)
+    header = pdf._page_header(len(row), 1, 300, 1)
     packed = b"RaS2" + header + b"\x00" + pdf._pack(row)
     assert decode(packed) == [(len(row), 1, row)]
 
@@ -99,4 +102,10 @@ def test_pdf_without_a_range_is_untouched():
 )
 def test_refused_documents(data, ranges, message):
     with pytest.raises(ValueError, match=message):
-        pdf.prepare(data, ranges, 2, LETTER)
+        pdf.prepare(data, ranges, 2, LETTER, 300)
+
+
+def test_raster_size_is_capped(monkeypatch):
+    monkeypatch.setattr(pdf, "MAX_RASTER_BYTES", 5000)
+    with pytest.raises(ValueError, match="too detailed"):
+        pdf.prepare(pdf.test_page(), None, 20, LETTER, 300)

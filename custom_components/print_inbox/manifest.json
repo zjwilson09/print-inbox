@@ -9,5 +9,5 @@
   "issue_tracker": "https://github.com/zjwilson09/print-inbox/issues",
   "requirements": ["pypdfium2==5.16.0"],
   "single_config_entry": true,
-  "version": "1.0.0"
+  "version": "1.0.1"
 }

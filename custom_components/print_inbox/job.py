@@ -152,13 +152,13 @@ class PrintInbox:
             async_get_clientsession(self.hass), config[CONF_HOST], config[CONF_PATH]
         )
         attributes = await printer.query()
-        mime = choose_format(attributes)
+        mime, dpi = choose_format(attributes)
         media, inches = paper(attributes) if mime == PWG else (None, None)
 
         ready, pages = [], 0
         for document in documents:
             output, count = await self.hass.async_add_executor_job(
-                pdf.prepare, document, ranges, MAX_PAGES - pages, inches
+                pdf.prepare, document, ranges, MAX_PAGES - pages, inches, dpi
             )
             ready.append(output)
             pages += count
