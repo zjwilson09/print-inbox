@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Print Inbox",
+        "description": "PDFs are printed only if the sender is allowed and the subject contains the secret word. Set up the IMAP integration for your print mailbox separately.",
+        "data": {
+          "host": "Printer IP address",
+          "senders": "Allowed senders",
+          "secret": "Secret word"
+        },
+        "data_description": {
+          "host": "Local address such as 192.168.1.50. Reserve it in your router so it does not change.",
+          "senders": "Full email addresses, one per box.",
+          "secret": "Must appear as a separate word in the subject. Capitals do not matter."
+        }
+      }
+    },
+    "error": {
+      "not_local_ip": "Enter the printer's local IP address, numbers only, without a port.",
+      "bad_senders": "Enter at least one full email address, one per box.",
+      "blank_secret": "The secret word cannot be blank.",
+      "cannot_connect": "The printer did not answer. Check the address, that it is on, and that AirPrint/IPP is enabled.",
+      "printer_error": "This printer cannot be used: {detail}"
+    }
+  },
+  "entity": {
+    "button": {
+      "test_page": { "name": "Print test page" }
+    },
+    "sensor": {
+      "last_job": {
+        "name": "Last job",
+        "state": {
+          "printing": "Printing",
+          "printed": "Printed",
+          "sent": "Sent, not confirmed",
+          "failed": "Failed"
+        }
+      }
+    }
+  }
+}

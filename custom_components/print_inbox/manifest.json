@@ -1,0 +1,13 @@
+{
+  "domain": "print_inbox",
+  "name": "Print Inbox",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/zjwilson09/print-inbox",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/zjwilson09/print-inbox/issues",
+  "requirements": ["pypdfium2==5.16.0"],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
